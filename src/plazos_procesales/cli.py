@@ -1,7 +1,18 @@
 from __future__ import annotations
 import argparse, json
 from datetime import date
-from .core import Calendar, add_business_days, count_business_days, load_holidays
+from .core import Calendar, add_business_days, count_business_days, excluded_periods, load_holidays
+
+def period_notice(start, end, cal):
+    """Aviso de que el periodo excluido es hábil en algunas actuaciones; vacío si no ha influido."""
+    names=excluded_periods(start,end,cal)
+    if not names: return ""
+    flags=" ".join({"agosto":"--agosto habil","Navidad":"--navidad habil"}[n] for n in names)
+    return (f". Se ha descontado {' y '.join(names)}, que es hábil en actuaciones urgentes y, en lo social, en despido, "
+            "extinción, movilidad geográfica, modificación sustancial, suspensión o reducción de jornada, conciliación, altas médicas, "
+            "vacaciones, materia electoral, conflictos colectivos, impugnación de convenios, tutela de derechos fundamentales, "
+            "medidas cautelares y violencia de género (art. 43.4 LRJS). "
+            f"Si es tu caso, el plazo vence antes: repite con {flags}")
 
 def main(argv=None):
     p=argparse.ArgumentParser(prog="plazos-procesales",description="Días hábiles procesales (verifica el calendario del órgano)")
@@ -19,7 +30,9 @@ def main(argv=None):
     if not a.festivos: aviso+=". Sin --festivos no se descuentan los festivos autonómicos ni locales"
     if a.cmd=="sumar":
         result=add_business_days(a.desde,a.dias,cal)
+        aviso+=period_notice(a.desde,result,cal)
         print(json.dumps({"desde":str(a.desde),"dias_habiles":a.dias,"resultado":str(result),"agosto":a.agosto,"navidad":a.navidad,"aviso":aviso},ensure_ascii=False))
     else:
+        aviso+=period_notice(a.desde,a.hasta,cal)
         print(json.dumps({"desde":str(a.desde),"hasta":str(a.hasta),"dias_habiles":count_business_days(a.desde,a.hasta,cal),"agosto":a.agosto,"navidad":a.navidad,"aviso":aviso},ensure_ascii=False))
 if __name__=="__main__": main()

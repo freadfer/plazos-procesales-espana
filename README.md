@@ -23,9 +23,22 @@ Son inhábiles:
 
 **Faltan siempre los festivos autonómicos y locales de la sede:** apórtalos con `--festivos`.
 
-Agosto y Navidad son hábiles para algunas actuaciones, por ejemplo las urgentes o ciertas
-modalidades del orden social (art. 43.4 LRJS). En esos casos usa `--agosto habil` y
-`--navidad habil`.
+### Cuándo agosto y Navidad son hábiles
+
+- En las actuaciones que las leyes procesales declaren urgentes (art. 183 LOPJ).
+- En el orden social (art. 43.4 LRJS): despido, extinción del contrato (arts. 50, 51 y 52 ET),
+  movilidad geográfica, modificación sustancial, suspensión y reducción de jornada, conciliación,
+  impugnación de altas médicas, vacaciones, materia electoral, conflictos colectivos, impugnación
+  de convenios y tutela de derechos fundamentales. También en actos preparatorios, medidas
+  cautelares y acciones laborales derivadas de la LO 1/2004, de violencia de género.
+
+En esos casos usa `--agosto habil` y `--navidad habil`: **el plazo vence antes**. Si alguno de
+los dos periodos ha alargado el cómputo, el resultado lo avisa.
+
+Fuentes, texto consolidado consultado el 29-12-2026:
+[LEC, art. 130](https://www.boe.es/buscar/act.php?id=BOE-A-2000-323#a130),
+[LOPJ, arts. 182 y 183](https://www.boe.es/buscar/act.php?id=BOE-A-1985-12666) y
+[LRJS, art. 43](https://www.boe.es/buscar/act.php?id=BOE-A-2011-15936#a43).
 
 La herramienta solo cuenta días hábiles: no calcula plazos por meses ni el día de gracia
 del art. 135.5 LEC.

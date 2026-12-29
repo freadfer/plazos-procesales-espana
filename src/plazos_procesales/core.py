@@ -4,14 +4,39 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import Path
 
+# Fiestas nacionales de fecha fija que ninguna comunidad autónoma puede sustituir.
+# 6 de enero, Jueves Santo y San José o Santiago no están: van en el archivo de festivos.
+NATIONAL_FIXED = frozenset({(1,1),(5,1),(8,15),(10,12),(11,1),(12,6),(12,8),(12,25)})
+
+def easter_sunday(year: int) -> date:
+    """Domingo de Pascua del calendario gregoriano (algoritmo de Meeus)."""
+    a, b, c = year % 19, year // 100, year % 100
+    d, e = divmod(b, 4)
+    g = (8*b + 13) // 25
+    h = (19*a + b - d - g + 15) % 30
+    i, k = divmod(c, 4)
+    m = (32 + 2*e + 2*i - h - k) % 7
+    n = (a + 11*h + 22*m) // 451
+    month, day = divmod(h + m - 7*n + 114, 31)
+    return date(year, month, day + 1)
+
+def is_national_holiday(day: date) -> bool:
+    return (day.month, day.day) in NATIONAL_FIXED or day == easter_sunday(day.year) - timedelta(days=2)
+
+def is_christmas_period(day: date) -> bool:
+    """Del 24 de diciembre al 6 de enero, ambos inclusive (arts. 183 LOPJ y 130.2 LEC, LO 14/2022)."""
+    return (day.month == 12 and day.day >= 24) or (day.month == 1 and day.day <= 6)
+
 @dataclass(frozen=True)
 class Calendar:
     holidays: frozenset[date] = frozenset()
     august_business: bool = False
     saturday_business: bool = False
+    christmas_business: bool = False
     def is_business_day(self, day: date) -> bool:
         if day in self.holidays: return False
-        if (day.month, day.day) in {(12,24),(12,31)}: return False
+        if is_national_holiday(day): return False
+        if is_christmas_period(day) and not self.christmas_business: return False
         if day.month == 8 and not self.august_business: return False
         if day.weekday() == 6: return False
         if day.weekday() == 5 and not self.saturday_business: return False

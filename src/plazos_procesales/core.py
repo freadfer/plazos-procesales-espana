@@ -1,6 +1,6 @@
 from __future__ import annotations
 import csv, io, json
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -61,6 +61,22 @@ def count_business_days(start: date, end: date, calendar: Calendar = Calendar())
         current += timedelta(days=1)
         if calendar.is_business_day(current): total += 1
     return total
+
+def excluded_periods(start: date, end: date, calendar: Calendar = Calendar()) -> list[str]:
+    """Periodos inhábiles con excepciones legales («agosto», «Navidad») que han alargado el cómputo.
+
+    Solo cuentan los días que serían hábiles si el periodo lo fuera.
+    """
+    first, last = sorted((start, end))
+    without = replace(calendar, august_business=True, christmas_business=True)
+    found = []
+    day = first
+    while day < last:
+        day += timedelta(days=1)
+        if without.is_business_day(day) and not calendar.is_business_day(day):
+            name = "agosto" if day.month == 8 else "Navidad"
+            if name not in found: found.append(name)
+    return found
 
 def load_holidays(path: str | Path) -> frozenset[date]:
     text = Path(path).read_text(encoding="utf-8-sig").strip()

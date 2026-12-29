@@ -17,4 +17,4 @@
     El día inicial no se cuenta al sumar; verifica siempre notificaciones,
     orden jurisdiccional, actuaciones urgentes y calendario de la plaza.
 
-    Licencia MIT. No es asesoramiento jurídico.
+    Licencia Apache-2.0. No es asesoramiento jurídico.

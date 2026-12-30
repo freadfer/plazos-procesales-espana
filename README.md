@@ -1,4 +1,4 @@
-# Plazos procesales en España
+# Spanish Procedural Deadlines
 
 [![Tests](https://github.com/freadfer/plazos-procesales-espana/actions/workflows/tests.yml/badge.svg)](https://github.com/freadfer/plazos-procesales-espana/actions/workflows/tests.yml)
 
@@ -80,3 +80,8 @@ El día inicial no se cuenta al sumar; verifica siempre notificaciones,
 orden jurisdiccional, actuaciones urgentes y calendario de la plaza.
 
 Licencia Apache-2.0. No es asesoramiento jurídico.
+
+## Contribuir / Contributing
+
+**Good first issues:** busca la etiqueta `good first issue`. Titular en inglés y detalle en español. Sin datos reales ni de clientes: solo ejemplos sintéticos o anonimizados.
+

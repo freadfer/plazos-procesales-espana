@@ -8,4 +8,3 @@ Gracias por ayudar. Reglas simples:
 - Cambios pequeños y explicables: qué problema resuelven y cómo se ha probado.
 - Sin spam ni autopromoción en issues y PR.
 
-CLI de días hábiles procesales con festivos editables.

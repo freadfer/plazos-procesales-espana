@@ -1,4 +1,5 @@
 from __future__ import annotations
+import calendar as _calendar
 import csv, io, json
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
@@ -61,6 +62,24 @@ def count_business_days(start: date, end: date, calendar: Calendar = Calendar())
         current += timedelta(days=1)
         if calendar.is_business_day(current): total += 1
     return total
+
+def add_months(start: date, months: int) -> date:
+    """De fecha a fecha; sin día equivalente, el último del mes (art. 133.3 LEC)."""
+    if months < 1: raise ValueError("los meses deben ser 1 o más")
+    year, month = divmod(start.year * 12 + start.month - 1 + months, 12)
+    return date(year, month + 1, min(start.day, _calendar.monthrange(year, month + 1)[1]))
+
+def next_business_day(day: date, calendar: Calendar = Calendar()) -> date:
+    """El propio día si es hábil; si no, el siguiente hábil (art. 133.4 LEC)."""
+    while not calendar.is_business_day(day): day += timedelta(days=1)
+    return day
+
+def month_deadline(start: date, months: int, calendar: Calendar = Calendar()) -> date:
+    return next_business_day(add_months(start, months), calendar)
+
+def grace_day(deadline: date, calendar: Calendar = Calendar()) -> date:
+    """Día hábil siguiente al vencimiento: escritos hasta las 15:00 (art. 135.5 LEC)."""
+    return next_business_day(deadline + timedelta(days=1), calendar)
 
 def excluded_periods(start: date, end: date, calendar: Calendar = Calendar()) -> list[str]:
     """Periodos inhábiles con excepciones legales («agosto», «Navidad») que han alargado el cómputo.

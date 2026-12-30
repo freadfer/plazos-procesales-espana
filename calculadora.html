@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Calculadora de plazos procesales</title>
+<style>
+:root{--fondo:#f4f6f5;--papel:#fff;--tinta:#17211f;--suave:#55635f;--linea:#cbd5d1;--marca:#0b6156;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--fondo:#121917;--papel:#1b2422;--tinta:#e9efed;--suave:#a5b3af;--linea:#3b4845;--marca:#6fcbbb;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fondo);color:var(--tinta);font:17px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:640px;margin:0 auto;padding:40px 20px 56px}
+h1{font-size:clamp(1.6rem,5vw,2.1rem);line-height:1.15;margin:0 0 8px;text-wrap:balance}
+p{margin:0 0 12px}.suave{color:var(--suave)}
+form{margin:28px 0;display:grid;gap:20px}
+label,legend{font-weight:600;display:block;margin-bottom:6px;padding:0}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+input[type=date],input[type=number],select,textarea{width:100%;font:inherit;color:inherit;background:var(--papel);border:1px solid var(--linea);border-radius:8px;padding:10px 12px;min-height:46px}
+textarea{resize:vertical}
+.par{display:grid;grid-template-columns:1fr 2fr;gap:12px}
+.casilla{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:0}
+.casilla input{width:20px;height:20px;margin:3px 0 0;flex:none;accent-color:var(--marca)}
+small{display:block;color:var(--suave);margin-top:6px;font-size:.88rem}
+:focus-visible{outline:3px solid var(--marca);outline-offset:2px}
+#resultado{background:var(--papel);border:1px solid var(--linea);border-radius:12px;padding:22px}
+#resultado h2{font-size:1rem;margin:0;color:var(--suave);font-weight:600}
+.fecha{font-size:clamp(1.4rem,5.5vw,1.9rem);line-height:1.2;font-weight:700;color:var(--marca);margin:2px 0 14px}
+#resultado p:last-child{margin:0}
+footer{margin-top:28px;font-size:.88rem;color:var(--suave)}a{color:var(--marca)}
+</style>
+</head>
+<body>
+<main>
+<h1>¿Cuándo vence el plazo?</h1>
+<p class="suave">Plazos procesales por días hábiles o por meses. Funciona sin conexión y no envía nada.</p>
+<form id="f">
+  <div><label for="desde">Fecha de notificación</label><input type="date" id="desde" min="2023-01-01" max="2099-12-31"></div>
+  <fieldset><legend>Plazo</legend><div class="par">
+    <input type="number" id="n" min="1" max="365" value="20" aria-label="Cantidad">
+    <select id="unidad" aria-label="Unidad"><option value="dias">días hábiles</option><option value="meses">meses</option></select>
+  </div></fieldset>
+  <div><label for="festivos">Festivos autonómicos y locales de la sede</label>
+    <textarea id="festivos" rows="2" placeholder="09/11/2026, 02/05/2027"></textarea>
+    <small>Los nacionales, los fines de semana, agosto y la Navidad ya están.</small></div>
+  <label class="casilla"><input type="checkbox" id="urgente"><span>En este asunto agosto y Navidad son hábiles
+    <small>Actuaciones urgentes y, en lo social, despidos y las demás del art. 43.4 LRJS.</small></span></label>
+</form>
+<section id="resultado" aria-live="polite"></section>
+<footer>
+<p>Fundamento: arts. 130, 133 y 135.5 <a href="https://www.boe.es/buscar/act.php?id=BOE-A-2000-323#a133">LEC</a>, 182 y 183 <a href="https://www.boe.es/buscar/act.php?id=BOE-A-1985-12666">LOPJ</a> y 43 <a href="https://www.boe.es/buscar/act.php?id=BOE-A-2011-15936#a43">LRJS</a>, consultados el 30-12-2026.</p>
+<p>Comprueba siempre el resultado con el calendario oficial del órgano. No es asesoramiento jurídico.</p>
+</footer>
+</main>
+<script>
+/* CALCULO */
+const DIA=864e5, FIJAS=new Set(["01-01","05-01","08-15","10-12","11-01","12-06","12-08","12-25"]);
+const fecha=s=>new Date(s+"T00:00:00Z"), iso=d=>d.toISOString().slice(0,10), mas=(d,n)=>new Date(+d+n*DIA);
+function pascua(y){
+  const q=Math.floor,a=y%19,b=q(y/100),c=y%100,d=q(b/4),e=b%4,g=q((8*b+13)/25),h=(19*a+b-d-g+15)%30,
+    i=q(c/4),k=c%4,m=(32+2*e+2*i-h-k)%7,n=q((a+11*h+22*m)/451),t=h+m-7*n+114;
+  return new Date(Date.UTC(y,q(t/31)-1,t%31+1));
+}
+function motivo(d,festivos,urgente){ // "" si es hábil
+  const s=iso(d),md=s.slice(5),w=d.getUTCDay();
+  if(w===0||w===6) return "fin de semana";
+  if(festivos.has(s)||FIJAS.has(md)||s===iso(mas(pascua(d.getUTCFullYear()),-2))) return "festivo";
+  if(!urgente&&(md>="12-24"||md<="01-06")) return "Navidad";
+  if(!urgente&&md.startsWith("08")) return "agosto";
+  return "";
+}
+function calcular(desde,n,unidad,festivos,urgente){
+  const habil=d=>!motivo(d,festivos,urgente), siguiente=d=>{while(!habil(d))d=mas(d,1);return d};
+  let d=fecha(desde); const saltados={};
+  const anota=x=>{const m=motivo(x,festivos,urgente);if(m)saltados[m]=(saltados[m]||0)+1;return !m};
+  if(unidad==="meses"){
+    const y=d.getUTCFullYear(),m=d.getUTCMonth()+n,ultimo=new Date(Date.UTC(y,m+1,0)).getUTCDate();
+    d=new Date(Date.UTC(y,m,Math.min(d.getUTCDate(),ultimo)));
+    while(!anota(d)) d=mas(d,1);
+  } else for(let r=n;r;){d=mas(d,1);if(anota(d))r--}
+  return {vence:iso(d),gracia:iso(siguiente(mas(d,1))),saltados};
+}
+/* FIN CALCULO */
+const $=id=>document.getElementById(id);
+const larga=s=>new Intl.DateTimeFormat("es-ES",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"UTC"}).format(fecha(s));
+function leerFestivos(t){
+  const ok=new Set(),mal=[];
+  for(const x of t.split(/[\s,;]+/).filter(Boolean)){
+    const m=x.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/), s=m?`${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`:x;
+    const d=/^\d{4}-\d\d-\d\d$/.test(s)?fecha(s):NaN;
+    if(!isNaN(d)&&iso(d)===s) ok.add(s); else mal.push(x);
+  }
+  return {ok,mal};
+}
+function parrafo(clase,texto,tag="p"){const e=document.createElement(tag);if(clase)e.className=clase;e.textContent=texto;return e}
+function pintar(){
+  const r=$("resultado"),n=Number($("n").value),{ok,mal}=leerFestivos($("festivos").value);
+  const falta=mal.length?`No entiendo este festivo: ${mal.join(", ")}. Escríbelo como 09/11/2026.`
+    :!$("desde").value||!$("desde").checkValidity()?"Escribe la fecha de notificación, desde 2023."
+    :!Number.isInteger(n)||n<1||n>365?"Escribe un plazo entre 1 y 365.":"";
+  if(falta) return r.replaceChildren(parrafo("",falta));
+  const c=calcular($("desde").value,n,$("unidad").value,ok,$("urgente").checked), s=Object.entries(c.saltados);
+  const salida=[parrafo("","Vence el","h2"),parrafo("fecha",larga(c.vence)),
+    parrafo("",`Día de gracia: ${larga(c.gracia)}, hasta las 15:00.`)];
+  if(s.length) salida.push(parrafo("suave","Días descontados: "+s.map(([k,v])=>`${v} por ${k}`).join(", ")+"."));
+  if(c.saltados.agosto||c.saltados.Navidad) salida.push(parrafo("","Si es un despido u otro asunto urgente, marca la casilla: el plazo vence antes."));
+  if(!ok.size) salida.push(parrafo("","Faltan los festivos autonómicos y locales de la sede."));
+  r.replaceChildren(...salida);
+}
+const hoy=new Date(); $("desde").value=iso(new Date(Date.UTC(hoy.getFullYear(),hoy.getMonth(),hoy.getDate())));
+$("f").addEventListener("input",pintar); $("f").addEventListener("submit",e=>e.preventDefault()); pintar();
+</script>
+</body>
+</html>
